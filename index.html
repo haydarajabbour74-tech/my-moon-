@@ -185,79 +185,47 @@
       display: block;
     }
 
-    .pointer-arrow {
+    .arrow-btn {
       position: absolute;
       transform: translate(-50%, -50%);
-      background: rgba(20, 8, 10, 0.88);
-      border: 1.5px solid var(--gold);
-      color: var(--gold);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      pointer-events: none;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-      transition: opacity 0.25s ease;
-    }
-
-    .pointer-arrow.active {
       background: var(--gold);
       color: #190b0e;
-      box-shadow: 0 0 18px rgba(230, 194, 128, 0.9);
-    }
-
-    .pointer-arrow.done {
-      opacity: 0.55;
-      border-color: rgba(230, 194, 128, 0.35);
-    }
-
-    .part-buttons {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .part-btn {
-      padding: 11px 6px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
+      border: 2px solid #fff6dc;
+      border-radius: 999px;
+      padding: 8px 14px;
       font-family: 'Tajawal', sans-serif;
       font-size: 0.92rem;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 0 22px rgba(230, 194, 128, 0.95);
+      animation: pulseArrow 1.25s ease-in-out infinite;
+      z-index: 2;
     }
 
-    .part-btn.current {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 2px rgba(230, 194, 128, 0.35);
-    }
-
-    .part-btn.visited {
-      background: rgba(217, 107, 120, 0.24);
-      border-color: var(--rose);
+    @keyframes pulseArrow {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.1); }
     }
 
     .part-reply {
-      min-height: 86px;
+      min-height: 92px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 16px;
       border-radius: 18px;
       background: rgba(20, 8, 10, 0.55);
       border: 1px solid rgba(230, 194, 128, 0.25);
       font-family: 'Amiri', serif;
-      font-size: 1.18rem;
+      font-size: 1.22rem;
       color: var(--gold);
       margin-bottom: 16px;
     }
 
     .guide-note {
-      font-size: 0.88rem;
-      color: var(--muted);
+      font-size: 0.95rem;
+      color: var(--gold);
+      font-weight: 700;
       margin-bottom: 12px;
     }
 
@@ -299,23 +267,33 @@
 
     const TOTAL_STEPS = 8;
     let currentStep = 0;
-    let activeArrow = 'eye';
-    const visitedParts = { eye: false, ear: false, mouth: false };
+
+    // مراحل الأسهم على الصورة:
+    // 0: انتظار كبسة سهم العين
+    // 1: عرض كلام العين + زر "وبعدين؟"
+    // 2: انتظار كبسة سهم الأذن
+    // 3: عرض كلام الأذن + زر "وبعدين ؟؟"
+    // 4: انتظار كبسة سهم الفم
+    // 5: عرض كلام الفم + زر "اممممم شكراااا ❤️❤️ بدك شي لساااا؟"
+    let photoPhase = 0;
 
     const partData = {
       eye: {
-        label: '👁️ عينها',
-        nextArrow: 'ear',
+        prompt: 'اكبسي ع عينك 👁️',
+        arrowLabel: '← 👁️',
+        style: 'top: 34%; left: 36%;',
         text: 'اكيد اهلك علموكي تشوفي كلشي حلو بس فما بالك اذا انتي كلشي حلو قصدن تشوفيه ❤️❤️❤️'
       },
       ear: {
-        label: '👂 دانها',
-        nextArrow: 'mouth',
+        prompt: 'اكبسي ع دانك 👂',
+        arrowLabel: '👂 →',
+        style: 'top: 38%; left: 80%;',
         text: 'ماتعلمتي تسمعي غير الصح دائما بتسمعي الشي الحلو والصح والجوهري انشالله دائما ما بتسمعي غير كلشي حلو بحياتك وانشالله اذا في شي بشع بيتحول ع داني لاسمعو انا وحلو وانتي اتضلي مبسوطة وعم تضحكي ❤️'
       },
       mouth: {
-        label: '👄 تمها',
-        nextArrow: null,
+        prompt: 'اكبسي ع تمك 👄',
+        arrowLabel: '↑ 👄',
+        style: 'top: 56%; left: 52%;',
         text: 'انتي ما تفكري حالك ابدا انو عندك صوت متلو متل اي انسان انتي عندك آلات موسيقية وانتي ما بتحكي متلنا انتي بتعزفي عزف ❤️❤️❤️'
       }
     };
@@ -339,6 +317,7 @@
 
     function goTo(step) {
       currentStep = step;
+      if (step === 7) photoPhase = 0;
       updateProgress();
       renderStage();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -351,7 +330,7 @@
       if (currentStep === 0) {
         stage.innerHTML = `
           <div class="tag">✨ البداية</div>
-          <p class="msg">شهودااتي بدي عذبك معي بس شوية يعني وقتك ثمين كتير ما مين ما كان بيقدر ياخد من وقت</p>
+          <p class="msg">شهودااتي بدي عذبك معي بس شوية يعني وقتك ثمين كتير ما مين ما كان بيقدر ياخد من وقتك</p>
           <button class="btn" onclick="goTo(1)">اتفضل 🙄</button>
         `;
       } else if (currentStep === 1) {
@@ -396,55 +375,67 @@
     }
 
     function renderPhotoStage(stage) {
-      const allDone = visitedParts.eye && visitedParts.ear && visitedParts.mouth;
-      const currentPart = partData[activeArrow];
+      let activeKey = 'eye';
+      let showArrow = true;
+      let replyText = partData.eye.prompt;
+      let nextBtnHtml = '';
 
-      const arrowClass = (key) => {
-        if (activeArrow === key) return 'pointer-arrow active';
-        if (visitedParts[key]) return 'pointer-arrow done';
-        return 'pointer-arrow';
-      };
+      if (photoPhase === 0) {
+        activeKey = 'eye';
+        showArrow = true;
+        replyText = partData.eye.prompt;
+      } else if (photoPhase === 1) {
+        activeKey = 'eye';
+        showArrow = false;
+        replyText = partData.eye.text;
+        nextBtnHtml = `<button class="btn" onclick="advancePhotoPhase(2)">وبعدين؟</button>`;
+      } else if (photoPhase === 2) {
+        activeKey = 'ear';
+        showArrow = true;
+        replyText = partData.ear.prompt;
+      } else if (photoPhase === 3) {
+        activeKey = 'ear';
+        showArrow = false;
+        replyText = partData.ear.text;
+        nextBtnHtml = `<button class="btn" onclick="advancePhotoPhase(4)">وبعدين ؟؟</button>`;
+      } else if (photoPhase === 4) {
+        activeKey = 'mouth';
+        showArrow = true;
+        replyText = partData.mouth.prompt;
+      } else if (photoPhase === 5) {
+        activeKey = 'mouth';
+        showArrow = false;
+        replyText = partData.mouth.text;
+        nextBtnHtml = `<button class="btn btn-gold" onclick="showFinalLetter()">اممممم شكراااا ❤️❤️ بدك شي لساااا؟</button>`;
+      }
 
-      const btnClass = (key) => {
-        let cls = 'part-btn';
-        if (activeArrow === key) cls += ' current';
-        if (visitedParts[key]) cls += ' visited';
-        return cls;
-      };
-
-      const replyText = visitedParts[activeArrow]
-        ? partData[activeArrow].text
-        : `السهم هلق مأشر على ${currentPart.label} — اضغطي عليه لتقرأي شو مكتوب`;
+      const part = partData[activeKey];
 
       stage.innerHTML = `
         <div class="tag">📸 وجه الخير</div>
-        <p class="guide-note">
-          ${allDone ? 'خلصتي كل الأسهم! اضغطي الكبسة تحت لتكملي 👇' : `اضغطي على السهم المضيء (${currentPart.label}) سهم سهم`}
-        </p>
+        <p class="guide-note">${part.prompt}</p>
 
         <div class="photo-stage">
           <img src="IMG_20261230_212156_290.jpg" alt="شهد" onerror="this.style.background='#2a0c12'; this.alt='تأكد من رفع IMG_20261230_212156_290.jpg بجانب index.html';" />
-          <div class="${arrowClass('eye')}" style="top: 34%; left: 36%;">← العين 👁️</div>
-          <div class="${arrowClass('ear')}" style="top: 38%; left: 80%;">الأذن 👂 →</div>
-          <div class="${arrowClass('mouth')}" style="top: 56%; left: 52%;">↑ الفم 👄</div>
-        </div>
-
-        <div class="part-buttons">
-          <button class="${btnClass('eye')}" onclick="selectPart('eye')">سهم العين 👁️</button>
-          <button class="${btnClass('ear')}" onclick="selectPart('ear')">سهم الدان 👂</button>
-          <button class="${btnClass('mouth')}" onclick="selectPart('mouth')">سهم التم 👄</button>
+          ${showArrow ? `<button type="button" class="arrow-btn" style="${part.style}" onclick="onArrowClick('${activeKey}')">${part.arrowLabel}</button>` : ''}
         </div>
 
         <div class="part-reply">${replyText}</div>
-
-        ${allDone ? `<button class="btn btn-gold" onclick="showFinalLetter()">امممم شكرااااا ❤️ بدك شي لسا؟</button>` : ''}
+        ${nextBtnHtml}
       `;
     }
 
-    function selectPart(key) {
-      visitedParts[key] = true;
-      activeArrow = partData[key].nextArrow || key;
+    function onArrowClick(key) {
       burstHearts(6);
+      if (key === 'eye') photoPhase = 1;
+      else if (key === 'ear') photoPhase = 3;
+      else if (key === 'mouth') photoPhase = 5;
+      renderStage();
+    }
+
+    function advancePhotoPhase(nextPhase) {
+      burstHearts(5);
+      photoPhase = nextPhase;
       renderStage();
     }
 
