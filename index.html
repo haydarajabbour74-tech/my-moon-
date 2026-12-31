@@ -155,14 +155,54 @@
       transition: filter 0.25s ease, opacity 0.25s ease;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       filter: brightness(1.08);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     .btn-gold {
       background: linear-gradient(135deg, var(--rose), var(--gold));
       color: #190b0e;
       border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .countdown-box {
+      margin: 12px 0 22px;
+      padding: 20px 14px;
+      border-radius: 20px;
+      background: rgba(20, 8, 10, 0.58);
+      border: 1px solid rgba(230, 194, 128, 0.32);
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .time-unit {
+      background: rgba(122, 28, 40, 0.28);
+      border: 1px solid rgba(230, 194, 128, 0.25);
+      border-radius: 16px;
+      padding: 12px 6px;
+    }
+
+    .time-num {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-lbl {
+      font-size: 0.85rem;
+      color: var(--muted);
     }
 
     .photo-stage {
@@ -276,6 +316,10 @@
     // 4: انتظار كبسة سهم الفم
     // 5: عرض كلام الفم + زر "اممممم شكراااا ❤️❤️ بدك شي لساااا؟"
     let photoPhase = 0;
+    let countdownInterval = null;
+    let newYearReachedCelebrated = false;
+
+    const NEW_YEAR_TARGET = new Date(2027, 0, 1, 0, 0, 0).getTime();
 
     const partData = {
       eye: {
@@ -307,8 +351,15 @@
 يخليلي ياكي  دائما يا وجه الخير ❤️`;
 
     const letter2 = `اي تعي لقلك كل عام وانتي الخير كل عام وانتي اجمل شي بحياتي كل عام وانا جنبك ومعك بكلشي وسندك كل عام وانتي بنوتي الصغيرة الحلوة الغنوجة كل عام واتضل البسمة ع شفافك وضل عظ اسمع ضحكتك بادنيي كل عام وانتي ببو قلبي كل عام وانتي الخير يا كوكبي انااا ❤️❤️
-انشالله بشوفك دائما فوق كل الناس انجح حدا بالكون وتحققي كلشي ببالك الله يخليلنا عيلتك الحلوة ويطول بعمرن وانشالله اتضلوا مع بعض سند وقوة وشوفكن دائما عم تضحكوا 
-عيوني شهوووداااتي اسف طولت عليكيي ❤️❤️❤️`;
+انشالله بشوفك دائما فوق كل الناس انجح حدا بالكون وتحققي كلشي ببالك الله يخليلنا عيلتك الحلوة ويطول بعمرن وانشالله اتضلوا مع بعض سند وقوة وشوفكن دائما عم تضحكوا
+انتي كل حياتي وانتي كل سنيني وانتي اجمل شي ممكن يصير معي يخليلي ياكي يا اعظم نعمة بحياتي`;
+
+    function clearCountdownTimer() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+    }
 
     function updateProgress() {
       document.getElementById('step-label').textContent = `الخطوة ${currentStep + 1} من ${TOTAL_STEPS}`;
@@ -316,6 +367,7 @@
     }
 
     function goTo(step) {
+      clearCountdownTimer();
       currentStep = step;
       if (step === 7) photoPhase = 0;
       updateProgress();
@@ -406,7 +458,7 @@
         activeKey = 'mouth';
         showArrow = false;
         replyText = partData.mouth.text;
-        nextBtnHtml = `<button class="btn btn-gold" onclick="showFinalLetter()">اممممم شكراااا ❤️❤️ بدك شي لساااا؟</button>`;
+        nextBtnHtml = `<button class="btn btn-gold" onclick="showNewYearCountdown()">اممممم شكراااا ❤️❤️ بدك شي لساااا؟</button>`;
       }
 
       const part = partData[activeKey];
@@ -439,7 +491,69 @@
       renderStage();
     }
 
+    function showNewYearCountdown() {
+      clearCountdownTimer();
+      burstHearts(12);
+      const stage = document.getElementById('stage');
+      stage.innerHTML = `
+        <div class="tag">⏳ ناطرين السنة الجديدة</div>
+        <p class="msg">يا قلبي معلش تنطري شوي ونعدي عالسنة الجديدة سوا ✨</p>
+        <div class="countdown-box">
+          <div class="countdown-grid">
+            <div class="time-unit">
+              <div class="time-num" id="cd-hours">00</div>
+              <div class="time-lbl">ساعة</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-num" id="cd-mins">00</div>
+              <div class="time-lbl">دقيقة</div>
+            </div>
+            <div class="time-unit">
+              <div class="time-num" id="cd-secs">00</div>
+              <div class="time-lbl">ثانية</div>
+            </div>
+          </div>
+        </div>
+        <button id="ny-btn" class="btn btn-gold" disabled onclick="showFinalLetter()">انطري لتقلب السنة ⏳</button>
+      `;
+
+      const tick = () => {
+        const diff = NEW_YEAR_TARGET - Date.now();
+        const hoursEl = document.getElementById('cd-hours');
+        const minsEl = document.getElementById('cd-mins');
+        const secsEl = document.getElementById('cd-secs');
+        const btnEl = document.getElementById('ny-btn');
+        if (!hoursEl || !minsEl || !secsEl || !btnEl) return;
+
+        if (diff <= 0) {
+          hoursEl.textContent = '00';
+          minsEl.textContent = '00';
+          secsEl.textContent = '00';
+          clearCountdownTimer();
+          if (!newYearReachedCelebrated) {
+            newYearReachedCelebrated = true;
+            burstHearts(28);
+          }
+          showFinalLetter();
+          return;
+        }
+
+        const totalSecs = Math.floor(diff / 1000);
+        const h = Math.floor(totalSecs / 3600);
+        const m = Math.floor((totalSecs % 3600) / 60);
+        const s = totalSecs % 60;
+
+        hoursEl.textContent = String(h).padStart(2, '0');
+        minsEl.textContent = String(m).padStart(2, '0');
+        secsEl.textContent = String(s).padStart(2, '0');
+      };
+
+      tick();
+      countdownInterval = setInterval(tick, 1000);
+    }
+
     function showFinalLetter() {
+      clearCountdownTimer();
       burstHearts(26);
       const stage = document.getElementById('stage');
       stage.innerHTML = `
